@@ -1,0 +1,135 @@
+Missions.ajouter({
+    numero: 5,
+    nom: "La radio",
+    competence: "tube",
+    rappels: ["sort", "chmod_lettres"],
+    intro: [
+        "Un grésillement sort du haut-parleur. Une voix que tu connais, mais déformée.",
+        "Vendeur : « Ce que dit le premier, le second l'entend. »",
+        "Toi : « Le premier ? »",
+        "Vendeur : « Celui qui commande avant le tube. »",
+    ],
+    etapes: [
+        {
+            type: "vendeur",
+            commande: "grep",
+            consigne: ["Vendeur : « Le tube |. Tes chaussures. »"],
+            options: ["Payer", "Marchander", "Mordre la marchandise"],
+            refus: {
+                2: "Vendeur : « Une chaussure, c'est déjà donné. »",
+                3: "Vendeur : « Le tube ne se mâche pas. »",
+            },
+            achete: "Vendeur : « Le tube est à toi. Ce que le premier dit, le second l'entend. »",
+        },
+        {
+            competence: "tube",
+            consigne: ["Ta voix, à la radio : « ...BZZZ... »", "Toi : « C'est moi ? »", "Enlève les BZZZ."],
+            fichiers: { radio: { droits: "644", contenu: "2 ferme\nBZZZ\n1 Avant la soute\nBZZZ\n3 la passerelle" } },
+            man: "grep",
+            solution: "cat radio | grep -v BZZZ",
+            trous: "cat radio | grep __ BZZZ",
+            question: "Quelle option de grep enlève le motif ?",
+            explication: "-v garde les lignes qui ne contiennent pas le motif.",
+            tube: true,
+            inverser: true,
+            verifier: V.sortie(["2 ferme", "1 Avant la soute", "3 la passerelle"]),
+        },
+        {
+            competence: "tube",
+            consigne: ["Bintou : « Maintenant dans l'ordre. »"],
+            fichiers: { radio: { droits: "644", contenu: "2 ferme\nBZZZ\n1 Avant la soute\n3 la passerelle" } },
+            man: "sort",
+            solution: "cat radio | grep -v BZZZ | sort -n",
+            trous: "cat radio | grep __ BZZZ | sort __",
+            question: "Combien de maillons, et quelle option trie par nombre ?",
+            explication: "Trois maillons : cat, grep -v, sort -n.",
+            tube: true,
+            numerique: true,
+            verifier: V.sortie(["1 Avant la soute", "2 ferme", "3 la passerelle"]),
+        },
+        {
+            competence: "tube",
+            consigne: ["Bintou : « Garde seulement les lignes où l'on parle de moi. »"],
+            fichiers: { radio: { droits: "644", contenu: "Bintou va bien\nBZZZ\nrien\noù est Bintou" } },
+            man: "grep",
+            solution: "grep Bintou radio",
+            trous: "grep ______ radio",
+            question: "Quelle commande garde les lignes qui contiennent un mot ?",
+            explication: "grep garde les lignes qui contiennent le motif.",
+            verifier: V.sortie(["Bintou va bien", "où est Bintou"]),
+        },
+        {
+            competence: "tube",
+            consigne: ["Toi : « Des fichiers de troll ici ? »", "Liste, puis filtre."],
+            fichiers: {
+                troll_note: { droits: "644", contenu: "grrr" },
+                carte: { droits: "644", contenu: "plan" },
+                troll_os: { droits: "644", contenu: "grrr" },
+            },
+            man: "ls",
+            solution: "ls -l | grep troll",
+            trous: "ls __ | grep _____",
+            question: "Quel maillon liste, quel maillon filtre ?",
+            explication: "ls -l liste avec les droits, grep troll garde deux lignes.",
+            tube: true,
+            detail: true,
+            verifier: function (ctx) {
+                var t = ctx.sortie.join("\n");
+                return ctx.sortie.length === 2 && t.indexOf("troll_note") !== -1 && t.indexOf("troll_os") !== -1;
+            },
+        },
+        {
+            competence: "tube",
+            consigne: ["Bintou : « Deux sources, le mot secteur, aucun doublon. »"],
+            fichiers: {
+                radio: { droits: "644", contenu: "secteur 7\nbruit" },
+                journal: { droits: "644", contenu: "secteur 7\nsecteur 2" },
+            },
+            man: "sort",
+            solution: "cat radio journal | grep secteur | sort -u",
+            trous: "cat radio journal | grep _______ | sort __",
+            question: "Quelle option enlève les doublons ?",
+            explication: "sort -u garde une seule fois chaque ligne.",
+            tube: true,
+            verifier: V.sortie(["secteur 2", "secteur 7"]),
+        },
+        {
+            type: "branche",
+            consigne: ["Ta propre voix appelle."],
+            options: [
+                {
+                    titre: "Répondre",
+                    dit: "Ta voix : « Fusionne, garde secteur, sans doublon. »",
+                    etape: {
+                        competence: "tube",
+                        consigne: ["Fusionne, garde « secteur », sans doublon."],
+                        fichiers: {
+                            radio: { droits: "644", contenu: "secteur 7\nbruit" },
+                            journal: { droits: "644", contenu: "secteur 7\nsecteur 2" },
+                        },
+                        solution: "cat radio journal | grep secteur | sort -u",
+                        trous: "cat radio journal | grep _______ | sort __",
+                        question: "Quelle option enlève les doublons ?",
+                        verifier: V.sortie(["secteur 2", "secteur 7"]),
+                    },
+                },
+                {
+                    titre: "Couper la radio",
+                    dit: "La radio se tait. Personne ne la lit.",
+                    etape: {
+                        competence: "chmod_lettres",
+                        consigne: ["Interdis sa lecture à tous."],
+                        fichiers: { radio: { droits: "644", contenu: "secteur 7" } },
+                        solution: "chmod a-r radio",
+                        trous: "chmod a-r _____",
+                        question: "Qui doit perdre la lecture ?",
+                        verifier: function (ctx) {
+                            var d = ctx.fs.droits("radio");
+                            return d.charAt(0) !== "r" && d.charAt(3) !== "r" && d.charAt(6) !== "r";
+                        },
+                    },
+                },
+            ],
+        },
+    ],
+});

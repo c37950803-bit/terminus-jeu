@@ -1,0 +1,142 @@
+Missions.ajouter({
+    numero: 10,
+    nom: "Terminus",
+    competence: "chaine",
+    rappels: ["sort", "shuf"],
+    intro: [
+        "Plus de Vendeur, plus d'indices. La Rame entre dans un ciel violet.",
+        "Les alarmes hurlent. Les lumières sautent. Bintou ne donne plus aucune piste.",
+        "Toi : « Je sais quoi faire. »",
+        "Bintou : « Alors fais-le. »",
+    ],
+    etapes: [
+        {
+            competence: "chaine",
+            consigne: ["ALARME : des survivants. Chaque vivant une seule fois (capsules et cales)."],
+            fichiers: {
+                capsules: { droits: "644", contenu: "Bintou vivant\nchaise cassée" },
+                cales: { droits: "644", contenu: "Vendeur vivant\nBintou vivant" },
+            },
+            solution: "cat capsules cales | grep vivant | sort -u",
+            trous: "cat capsules cales | grep ______ | sort __",
+            question: "",
+            sansAide: true,
+            tube: true,
+            verifier: V.sortie(["Bintou vivant", "Vendeur vivant"]),
+        },
+        {
+            competence: "shuf",
+            consigne: ["ALARME : une piste, sûre et imprévisible."],
+            fichiers: { pistes: { droits: "644", contenu: "alpha\nroche beta\ngamma\nroche delta" } },
+            solution: "grep -v roche pistes | shuf -n 1",
+            trous: "grep __ roche pistes | shuf -n _",
+            question: "",
+            sansAide: true,
+            tube: true,
+            verifier: V.tire(1, /^(alpha|gamma)$/),
+        },
+        {
+            type: "branche",
+            consigne: ["Le fauteuil de Mandi est dans le feu."],
+            options: [
+                {
+                    titre: "Lui ouvrir la capsule",
+                    dit: "Mandi : « Tu vas m'enfermer. »",
+                    etape: {
+                        competence: "dossier_droits",
+                        consigne: ["La capsule : toi tout, les autres lisent et entrent."],
+                        fichiers: { capsule: { dossier: true, droits: "000", contenu: "" } },
+                        solution: "chmod 755 capsule",
+                        trous: "chmod ___ capsule",
+                        question: "",
+                        sansAide: true,
+                        verifier: V.chiffres("capsule", "755"),
+                    },
+                },
+                {
+                    titre: "L'enfermer",
+                    dit: "Mandi : « Alors ferme-la. À tout le monde. »",
+                    retour: true,
+                    etape: {
+                        competence: "dossier_droits",
+                        consigne: ["Ferme la capsule à tout le monde."],
+                        fichiers: { capsule: { dossier: true, droits: "755", contenu: "" } },
+                        solution: "chmod 000 capsule",
+                        trous: "chmod ___ capsule",
+                        question: "",
+                        sansAide: true,
+                        verifier: V.chiffres("capsule", "000"),
+                    },
+                },
+            ],
+        },
+        {
+            competence: "chmod_lettres",
+            consigne: ["ALARME : la vanne nourrit le feu. Personne ne doit l'exécuter."],
+            fichiers: { vanne: { droits: "755", contenu: "vanne" } },
+            solution: "chmod a-x vanne",
+            trous: "chmod a-x _____",
+            question: "",
+            sansAide: true,
+            verifier: V.aucuneExecution("vanne"),
+        },
+        {
+            competence: "sort",
+            consigne: ["ALARME : la procédure est mélangée."],
+            fichiers: { procedure: { droits: "644", contenu: "3 freiner\n1 fermer\n10 ouvrir\n2 viser" } },
+            solution: "sort -n procedure",
+            trous: "sort __ procedure",
+            question: "",
+            sansAide: true,
+            numerique: true,
+            verifier: V.sortie(["1 fermer", "2 viser", "3 freiner", "10 ouvrir"]),
+        },
+        {
+            competence: "script",
+            consigne: ["ALARME : arme le script parachute pour toi."],
+            fichiers: { parachute: { droits: "000", contenu: "Parachute ouvert." } },
+            solution: "chmod u+rx parachute",
+            trous: "chmod u+__ parachute",
+            question: "",
+            sansAide: true,
+            verifier: function (ctx) {
+                var d = ctx.fs.droits("parachute");
+                return d.charAt(0) === "r" && d.charAt(2) === "x";
+            },
+        },
+        {
+            competence: "script",
+            consigne: ["Lance-le."],
+            fichiers: { parachute: { droits: "500", contenu: "Parachute ouvert." } },
+            solution: "./parachute",
+            trous: "__parachute",
+            question: "",
+            sansAide: true,
+            verifier: V.contient("Parachute"),
+        },
+        {
+            competence: "dossier_droits",
+            consigne: ["La porte s'ouvre : une plaine, deux soleils, aucun panneau.", "Bintou : « Nomme cet endroit. »"],
+            fichiers: {},
+            solution: "mkdir Chez_Nous",
+            trous: "mkdir ________",
+            question: "",
+            sansAide: true,
+            verifier: function (ctx) {
+                var r = ctx.fs.marche("Chez_Nous");
+                return !!r.noeud && r.noeud.dossier;
+            },
+        },
+        {
+            consigne: ["Le Vendeur essaie déjà de vendre tes chaussures à Mandi. Il est temps."],
+            fichiers: {},
+            solution: "exit",
+            trous: "____",
+            question: "",
+            sansAide: true,
+            verifier: function (ctx) {
+                return /^exit\s*$/.test(ctx.ligne);
+            },
+        },
+    ],
+});

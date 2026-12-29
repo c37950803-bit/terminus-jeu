@@ -1,0 +1,1942 @@
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Terminus — correction</title>
+<style>
+body {
+    margin: 0;
+    background: #14140f;
+    color: #efefdf;
+    font-family: system-ui, sans-serif;
+    line-height: 1.5;
+}
+main {
+    max-width: 70ch;
+    margin: 0 auto;
+    padding: 2rem 1rem 4rem;
+}
+h1 {
+    font-size: 1.5rem;
+    margin: 0 0 1rem;
+}
+h2 {
+    font-size: 1.1rem;
+    margin: 1.5rem 0 0.5rem;
+}
+form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+}
+input {
+    font: inherit;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid #8a8a70;
+    border-radius: 4px;
+    background: #1f1f18;
+    color: inherit;
+    min-width: 12ch;
+    text-transform: uppercase;
+}
+button {
+    font: inherit;
+    padding: 0.4rem 0.9rem;
+    border-radius: 4px;
+    border: 1px solid #8a8a70;
+    background: #2c2c22;
+    color: inherit;
+    cursor: pointer;
+}
+button:hover,
+button:focus-visible {
+    background: #3c3c2c;
+}
+code,
+pre {
+    font-family: ui-monospace, Consolas, monospace;
+    background: #1f1f18;
+    padding: 0.1rem 0.3rem;
+    border-radius: 3px;
+}
+pre {
+    padding: 0.6rem;
+    overflow-x: auto;
+}
+.erreur {
+    color: #ff9c8a;
+}
+table {
+    border-collapse: collapse;
+}
+th,
+td {
+    border: 1px solid #3c3c2c;
+    padding: 0.25rem 0.6rem;
+    text-align: left;
+}
+</style>
+    </head>
+    <body>
+        <main>
+            <h1>Terminus — correction</h1>
+            <p>
+                Entre la graine affichée au début de la partie. La correction calcule ce que la graine
+                impose, puis donne la solution de chaque étape des missions 1 à 10.
+            </p>
+            <form id="formulaire">
+                <label for="graine">Graine de la partie</label>
+                <input id="graine" name="graine" autocomplete="off" spellcheck="false" placeholder="exemple" />
+                <button type="submit">Calculer</button>
+            </form>
+            <section id="resultat" aria-live="polite"></section>
+        </main>
+<script>
+!function(f,a,c){var s,l=256,p="random",d=c.pow(l,6),g=c.pow(2,52),y=2*g,h=l-1;function n(n,t,r){function e(){for(var n=u.g(6),t=d,r=0;n<g;)n=(n+r)*l,t*=l,r=u.g(1);for(;y<=n;)n/=2,t/=2,r>>>=1;return(n+r)/t}var o=[],i=j(function n(t,r){var e,o=[],i=typeof t;if(r&&"object"==i)for(e in t)try{o.push(n(t[e],r-1))}catch(n){}return o.length?o:"string"==i?t:t+"\0"}((t=1==t?{entropy:!0}:t||{}).entropy?[n,S(a)]:null==n?function(){try{var n;return s&&(n=s.randomBytes)?n=n(l):(n=new Uint8Array(l),(f.crypto||f.msCrypto).getRandomValues(n)),S(n)}catch(n){var t=f.navigator,r=t&&t.plugins;return[+new Date,f,r,f.screen,S(a)]}}():n,3),o),u=new m(o);return e.int32=function(){return 0|u.g(4)},e.quick=function(){return u.g(4)/4294967296},e.double=e,j(S(u.S),a),(t.pass||r||function(n,t,r,e){return e&&(e.S&&v(e,u),n.state=function(){return v(u,{})}),r?(c[p]=n,t):n})(e,i,"global"in t?t.global:this==c,t.state)}function m(n){var t,r=n.length,u=this,e=0,o=u.i=u.j=0,i=u.S=[];for(r||(n=[r++]);e<l;)i[e]=e++;for(e=0;e<l;e++)i[e]=i[o=h&o+n[e%r]+(t=i[e])],i[o]=t;(u.g=function(n){for(var t,r=0,e=u.i,o=u.j,i=u.S;n--;)t=i[e=h&e+1],r=r*l+i[h&(i[e]=i[o=h&o+t])+(i[o]=t)];return u.i=e,u.j=o,r})(l)}function v(n,t){return t.i=n.i,t.j=n.j,t.S=n.S.slice(),t}function j(n,t){for(var r,e=n+"",o=0;o<e.length;)t[h&o]=h&(r^=19*t[h&o])+e.charCodeAt(o++);return S(t)}function S(n){return String.fromCharCode.apply(0,n)}if(j(c.random(),a),"object"==typeof module&&module.exports){module.exports=n;try{s=require("crypto")}catch(n){}}else"function"==typeof define&&define.amd?define(function(){return n}):c["seed"+p]=n}("undefined"!=typeof self?self:this,[],Math);
+</script>
+<script>
+/*
+ * Alea : seul accès à seedrandom (src/js/vendor/seedrandom.min.js).
+ *
+ * Deux flux séparés, comme le veut le prompt :
+ * - les énigmes : une clé donne un flux stable, seedrandom(graine + ":" + cle) ;
+ * - les effets de texte brouillé : un flux à part, remis à zéro à chaque partie,
+ *   pour qu'il ne puisse pas influencer une énigme.
+ */
+var Alea = (function () {
+    var graine = "TERMINUS";
+    var flux = {};
+    var fx = null;
+
+    /* seedrandom.min.js expose Math.seedrandom : {global:false} donne un
+       generateur independant, sans toucher a Math.random. */
+    function melangeur(cle) {
+        if ("function" != typeof Math.seedrandom) {
+            console.warn("Alea : seedrandom absent, hasard non reproductible.");
+            return Math.random;
+        }
+        return Math.seedrandom(cle, { global: false });
+    }
+
+    function identifiant() {
+        return Math.floor(Math.random() * 4294967296)
+            .toString(36)
+            .toUpperCase();
+    }
+
+    function nettoyer(g) {
+        return String(g === undefined || g === null ? "" : g)
+            .trim()
+            .toUpperCase();
+    }
+
+    function amorcerFx() {
+        fx = melangeur("fx:" + graine);
+    }
+
+    /* Fixe la graine. Par défaut, elle est aussi écrite dans localStorage. */
+    function definir(g, persister) {
+        graine = nettoyer(g) || identifiant();
+        flux = {};
+        amorcerFx();
+        if (persister !== false) {
+            try {
+                window.localStorage.setItem("terminus_graine", graine);
+            } catch (e) {}
+        }
+        return graine;
+    }
+
+    function courante() {
+        return graine;
+    }
+
+    function nouvelle() {
+        return definir(identifiant());
+    }
+
+    /* Générateur persistant d'une clé : il avance à chaque appel. */
+    function fluxDe(cle) {
+        if (!flux[cle]) flux[cle] = melangeur(graine + ":" + cle);
+        return flux[cle];
+    }
+
+    function valeur(cle) {
+        return fluxDe(cle)();
+    }
+
+    /* Générateur neuf pour une clé : même suite à chaque appel, même graine. */
+    function stable(cle) {
+        return melangeur(graine + ":" + cle);
+    }
+
+    function entier(cle, min, max) {
+        return min + Math.floor(valeur(cle) * (max - min + 1));
+    }
+
+    /* Même contrat que Math.random, mais reproductible. */
+    function fxValeur() {
+        return fx();
+    }
+
+    amorcerFx();
+
+    return {
+        definir: definir,
+        courante: courante,
+        nouvelle: nouvelle,
+        flux: fluxDe,
+        valeur: valeur,
+        stable: stable,
+        entier: entier,
+        fx: fxValeur,
+    };
+})();
+</script>
+<script>
+/*
+ * Aides de vérification des missions.
+ * Elles ne lisent que le résultat : toute écriture correcte passe.
+ */
+var V = (function () {
+    function sortie(attendu) {
+        return function (ctx) {
+            return ctx.sortie.join("\n") === attendu.join("\n");
+        };
+    }
+
+    function lignesEgales(nombre, valides) {
+        return function (ctx) {
+            if (ctx.sortie.length !== nombre) return false;
+            var vus = {};
+            for (var i = 0; i < ctx.sortie.length; i++) {
+                var l = ctx.sortie[i];
+                if (valides && valides.indexOf(l) === -1) return false;
+                if (vus[l]) return false;
+                vus[l] = true;
+            }
+            return true;
+        };
+    }
+
+    function tire(nombre, motif) {
+        return function (ctx) {
+            if (ctx.sortie.length !== nombre) return false;
+            var vus = {};
+            for (var i = 0; i < ctx.sortie.length; i++) {
+                var l = ctx.sortie[i];
+                if (motif && !motif.test(l)) return false;
+                if (vus[l]) return false;
+                vus[l] = true;
+            }
+            return true;
+        };
+    }
+
+    function nombres(nombre, min, max) {
+        return function (ctx) {
+            if (ctx.sortie.length !== nombre) return false;
+            var vus = {};
+            for (var i = 0; i < ctx.sortie.length; i++) {
+                var v = ctx.sortie[i],
+                    n = parseInt(v, 10);
+                if (!/^\d+$/.test(v) || n < min || n > max || vus[v]) return false;
+                vus[v] = true;
+            }
+            return true;
+        };
+    }
+
+    function contient(mot) {
+        return function (ctx) {
+            return ctx.sortie.join("\n").indexOf(mot) !== -1;
+        };
+    }
+
+    function melanger(cle, liste) {
+        var h = Alea.stable(cle),
+            l = liste.slice();
+        for (var i = l.length - 1; i > 0; i--) {
+            var t = Math.floor(h() * (i + 1)),
+                tmp = l[i];
+            l[i] = l[t];
+            l[t] = tmp;
+        }
+        return l;
+    }
+
+    function chiffres(chemin, attendu) {
+        return function (ctx) {
+            return FS.chiffres(ctx.fs.droits(chemin)) === attendu;
+        };
+    }
+
+    function aucuneExecution(chemin) {
+        return function (ctx) {
+            var d = ctx.fs.droits(chemin);
+            return d.charAt(2) !== "x" && d.charAt(5) !== "x" && d.charAt(8) !== "x";
+        };
+    }
+
+    return {
+        sortie: sortie,
+        lignesEgales: lignesEgales,
+        tire: tire,
+        nombres: nombres,
+        contient: contient,
+        melanger: melanger,
+        chiffres: chiffres,
+        aucuneExecution: aucuneExecution,
+    };
+})();
+</script>
+<script>
+/*
+ * Registre des missions. Ajouter une mission = ajouter un fichier
+ * qui appelle Missions.ajouter(...). Le moteur ne les connaît pas.
+ */
+var Missions = (function () {
+    var liste = [];
+
+    function ajouter(mission) {
+        liste.push(mission);
+        liste.sort(function (a, b) {
+            return a.numero - b.numero;
+        });
+        return mission;
+    }
+
+    function obtenir(numero) {
+        for (var i = 0; i < liste.length; i++)
+            if (liste[i].numero === numero) return liste[i];
+        return null;
+    }
+
+    function toutes() {
+        return liste.slice();
+    }
+
+    function derniere() {
+        return liste.length ? liste[liste.length - 1].numero : 0;
+    }
+
+    return { ajouter: ajouter, obtenir: obtenir, toutes: toutes, derniere: derniere };
+})();
+</script>
+<script>
+Missions.ajouter({
+    numero: 1,
+    nom: "Le sas",
+    competence: "chmod_lettres",
+    rappels: false,
+    intro: [
+        "Tu as ouvert les portes du Paradis. Devant toi, une plaine, deux soleils, et un sas de service.",
+        "Bintou : « Tu as gagné ? Bravo. La porte, elle, s'en fiche. »",
+        "Toi : « C'est le Paradis ? »",
+        "Bintou : « Non. C'est la sortie. Le Paradis était derrière. Ici commence la Rame. »",
+        "La Rame : un convoi de wagons perdus entre les étoiles. Pour monter, il faut des droits.",
+    ],
+    etapes: [
+        {
+            type: "vendeur",
+            commande: "chmod",
+            consigne: ["Vendeur : « chmod. Contre ton Certificat. Fini sudo. »"],
+            options: ["Payer", "Marchander", "Mordre la marchandise"],
+            refus: {
+                2: "Vendeur : « Trente crédits. Je ne marchande pas avec un Certificat. »",
+                3: "Vendeur : « Ma marchandise n'est pas comestible. »",
+            },
+            achete: "Vendeur : « chmod est à toi. man chmod pour la notice. »",
+        },
+        {
+            competence: "chmod_lettres",
+            consigne: ["Bintou : « Cette consigne, personne ne la lit. »", "Rends-la lisible à TOI seul."],
+            fichiers: { consigne: { droits: "000", contenu: "Ne fais confiance à aucune voix polie." } },
+            man: "chmod",
+            solution: "chmod u+r consigne",
+            trous: "chmod u+r ______",
+            question: "Qui doit pouvoir lire ce fichier ?",
+            explication: "u+r donne la lecture à toi seul.",
+            verifier: function (ctx) {
+                var d = ctx.fs.droits("consigne");
+                return d.charAt(0) === "r" && d.charAt(3) !== "r" && d.charAt(6) !== "r";
+            },
+        },
+        {
+            competence: "chmod_lettres",
+            preparer: function () {
+                var n = Alea.entier("suite:hublot", 1, 3);
+                var fichiers = {};
+                for (var i = 1; i <= 3; i++) fichiers["hublot" + i] = { droits: i === n ? "644" : "640", contenu: "vide" };
+                return {
+                    consigne: ["Bintou : « Un intrus lit par un hublot : ferme-le-lui. »", "o = intrus."],
+                    fichiers: fichiers,
+                    solution: "chmod o-r hublot" + n,
+                    trous: "chmod o-r hublot_",
+                    question: "Qui d'autre peut lire ce hublot ?",
+                    verifier: function (ctx) {
+                        for (var j = 1; j <= 3; j++) if (ctx.fs.droits("hublot" + j).charAt(6) === "r") return false;
+                        return true;
+                    },
+                };
+            },
+        },
+        {
+            competence: "ls_l",
+            consigne: ["Bintou : « D'abord, regarde. Les droits, en détail. »"],
+            fichiers: {
+                consigne: { droits: "000", contenu: "x" },
+                note: { droits: "644", contenu: "y" },
+            },
+            man: "ls",
+            solution: "ls -l",
+            trous: "ls __",
+            question: "Quelle option de ls montre les droits ?",
+            explication: "-l affiche les neuf lettres des droits.",
+            detail: true,
+            verifier: function (ctx) {
+                return /(^|\s)ls\s+(-l|-la|-al)(\s|$)/.test(ctx.ligne);
+            },
+        },
+        {
+            competence: "ls_l",
+            consigne: ["Vendeur : « Ouvre ma note. »"],
+            fichiers: { note: { droits: "644", contenu: "Ne me rends jamais la monnaie." } },
+            man: "cat",
+            solution: "cat note",
+            trous: "cat ____",
+            question: "Quelle commande affiche le contenu d'un fichier ?",
+            explication: "cat lit le fichier.",
+            verifier: function (ctx) {
+                return ctx.sortie.join("\n").indexOf("monnaie") !== -1;
+            },
+        },
+        {
+            competence: "chmod_lettres",
+            consigne: ["Bintou : « Laisse-toi le droit d'écrire dessus. »"],
+            fichiers: { note: { droits: "444", contenu: "y" } },
+            man: "chmod",
+            solution: "chmod u+w note",
+            trous: "chmod u+w ____",
+            question: "Quel droit donne l'écriture, et à qui ?",
+            explication: "w = écriture, u = toi.",
+            verifier: function (ctx) {
+                return ctx.fs.droits("note").charAt(1) === "w";
+            },
+        },
+        {
+            type: "branche",
+            consigne: ["Bintou : « Le journal de Bintou traîne. »"],
+            options: [
+                {
+                    titre: "Le lire",
+                    dit: "Bintou : « C'était à moi. »",
+                    etape: {
+                        competence: "chmod_lettres",
+                        consigne: ["Lis le journal."],
+                        fichiers: { journal: { droits: "600", contenu: "Jour 1 : j'ai eu peur." } },
+                        solution: "cat journal",
+                        trous: "cat ______",
+                        question: "Quelle commande affiche le contenu ?",
+                        verifier: function (ctx) {
+                            return ctx.sortie.join("\n").indexOf("peur") !== -1;
+                        },
+                    },
+                },
+                {
+                    titre: "Le protéger (lecture seule, toi seul)",
+                    dit: "Bintou : « Un qui sait se tenir. »",
+                    etape: {
+                        competence: "chmod_chiffres",
+                        consigne: ["Toi seul, en lecture."],
+                        fichiers: { journal: { droits: "600", contenu: "Jour 1 : j'ai eu peur." } },
+                        solution: "chmod 400 journal",
+                        trous: "chmod ___ journal",
+                        question: "r vaut 4. Combien chacun ?",
+                        verifier: function (ctx) {
+                            return FS.chiffres(ctx.fs.droits("journal")) === "400";
+                        },
+                    },
+                },
+            ],
+        },
+    ],
+});
+</script>
+<script>
+Missions.ajouter({
+    numero: 2,
+    nom: "Le Contrôleur",
+    competence: "dossier_droits",
+    rappels: ["ls_l", "chmod_lettres"],
+    intro: [
+        "Le sas s'ouvre sur un wagon de quartiers. Un Contrôleur y barre le passage.",
+        "Contrôleur : « Titre de transport ? Non ? Alors tu n'existes pas. »",
+        "Bintou : « Ici, exister se prouve avec des droits. Pas avec un mot. »",
+        "Toi : « J'ai bien ouvert le Paradis. »",
+        "Contrôleur : « Le Paradis n'est pas sur la ligne. »",
+    ],
+    etapes: [
+        {
+            competence: "dossier_droits",
+            consigne: ["Toi : « J'existe assez pour ouvrir ça. »", "Entre dans quartiers : donne-toi x."],
+            fichiers: { quartiers: { dossier: true, droits: "600", contenu: "" } },
+            man: "chmod",
+            solution: "chmod u+x quartiers",
+            trous: "chmod u+x _________",
+            question: "Quel droit laisse entrer dans un dossier ?",
+            explication: "x sur un dossier permet d'y entrer.",
+            verifier: function (ctx) {
+                return ctx.fs.droits("quartiers").charAt(2) === "x";
+            },
+        },
+        {
+            competence: "script",
+            consigne: ["Bintou : « Un script a besoin de r et x. Compose-toi toi-même. »"],
+            fichiers: { composteur: { droits: "200", contenu: "TICKET VALIDE" } },
+            man: "chmod",
+            solution: "chmod u+rx composteur",
+            trous: "chmod u+__ composteur",
+            question: "Un script se lit pour s'exécuter : quels deux droits ?",
+            explication: "r pour lire le script, x pour le lancer.",
+            verifier: function (ctx) {
+                var d = ctx.fs.droits("composteur");
+                return d.charAt(0) === "r" && d.charAt(2) === "x";
+            },
+        },
+        {
+            competence: "script",
+            consigne: ["Bintou : « Maintenant, lance-le. »"],
+            fichiers: { composteur: { droits: "700", contenu: "TICKET VALIDE. Le Contrôleur, vexé, mange sa casquette." } },
+            man: "",
+            solution: "./composteur",
+            trous: "__composteur",
+            question: "Comment désigne-t-on un programme du dossier courant ?",
+            explication: "./ dit que le programme est ici.",
+            verifier: function (ctx) {
+                return /^\.\/composteur(\s|$)/.test(ctx.ligne) && ctx.sortie.join("").indexOf("TICKET") !== -1;
+            },
+        },
+        {
+            competence: "dossier_droits",
+            consigne: ["Contrôleur : « Ce casier est à MOI. »", "Bintou : « Retire aux intrus le droit d'y entrer. »"],
+            fichiers: { casier: { dossier: true, droits: "755", contenu: "" } },
+            man: "chmod",
+            solution: "chmod o-x casier",
+            trous: "chmod o-x ______",
+            question: "Qui sont les intrus, dans les neuf lettres ?",
+            explication: "les autres sont la troisième série de lettres (o).",
+            verifier: function (ctx) {
+                return ctx.fs.droits("casier").charAt(8) !== "x";
+            },
+        },
+        {
+            competence: "dossier_droits",
+            consigne: ["Bintou : « Tu entres mais tu ne vois rien ? »", "Donne-toi la lecture du dossier."],
+            fichiers: { archives: { dossier: true, droits: "100", contenu: "" } },
+            man: "chmod",
+            solution: "chmod u+r archives",
+            trous: "chmod u+r ________",
+            question: "Quel droit liste le contenu d'un dossier ?",
+            explication: "r sur un dossier permet d'en voir le contenu.",
+            verifier: function (ctx) {
+                return ctx.fs.droits("archives").charAt(0) === "r";
+            },
+        },
+        {
+            competence: "chmod_lettres",
+            consigne: ["Toi : « Et son tampon ? »", "Bintou : « Personne ne l'exécute. Personne. »"],
+            fichiers: { tampon: { droits: "755", contenu: "tampon" } },
+            man: "chmod",
+            solution: "chmod a-x tampon",
+            trous: "chmod a-x ______",
+            question: "a veut dire qui ?",
+            explication: "a = tous : toi, le groupe et les autres.",
+            verifier: function (ctx) {
+                var d = ctx.fs.droits("tampon");
+                return d.charAt(2) !== "x" && d.charAt(5) !== "x" && d.charAt(8) !== "x";
+            },
+        },
+        {
+            type: "branche",
+            consigne: ["Le Contrôleur hésite."],
+            options: [
+                {
+                    titre: "Fermer son casier aux intrus",
+                    dit: "Contrôleur, ému : « Personne ne range rien, ici. »",
+                    etape: {
+                        competence: "dossier_droits",
+                        consigne: ["Le casier est à lui. Ferme-le aux intrus."],
+                        fichiers: { casier: { dossier: true, droits: "755", contenu: "" } },
+                        solution: "chmod o-x casier",
+                        trous: "chmod o-x ______",
+                        question: "Quel droit d'entrée retires-tu ?",
+                        verifier: function (ctx) {
+                            return ctx.fs.droits("casier").charAt(8) !== "x";
+                        },
+                    },
+                },
+                {
+                    titre: "Confisquer son tampon",
+                    dit: "Il boude et te suit.",
+                    etape: {
+                        competence: "chmod_lettres",
+                        consigne: ["Retire tout droit d'exécution."],
+                        fichiers: { tampon: { droits: "755", contenu: "tampon" } },
+                        solution: "chmod a-x tampon",
+                        trous: "chmod a-x ______",
+                        question: "Qui doit perdre x ?",
+                        verifier: function (ctx) {
+                            var d = ctx.fs.droits("tampon");
+                            return d.charAt(2) !== "x" && d.charAt(5) !== "x" && d.charAt(8) !== "x";
+                        },
+                    },
+                },
+            ],
+        },
+    ],
+});
+</script>
+<script>
+Missions.ajouter({
+    numero: 3,
+    nom: "La salle des machines",
+    competence: "chmod_chiffres",
+    rappels: ["dossier_droits", "chmod_lettres"],
+    intro: [
+        "Le Contrôleur vexé te laisse passer. Au bout du wagon, la salle des machines vibre.",
+        "Mandi : « Je ne casserai rien. J'écrirai seulement. »",
+        "Bintou : « C'est lui qui a effacé ton journal. Il jure que non. »",
+        "Toi : « Des droits, encore. »",
+        "Bintou : « En chiffres, cette fois. »",
+    ],
+    etapes: [
+        {
+            competence: "chmod_chiffres",
+            consigne: ["Bintou : « r=4, w=2, x=1. »", "Trajectoire : toi en lecture et écriture, les autres rien."],
+            fichiers: { trajectoire: { droits: "666", contenu: "cap" } },
+            man: "chmod",
+            solution: "chmod 600 trajectoire",
+            trous: "chmod ___ trajectoire",
+            question: "r+w pour toi : 4+2. Et pour les autres ?",
+            explication: "600 : rw- pour toi, rien pour les autres.",
+            verifier: function (ctx) {
+                return FS.chiffres(ctx.fs.droits("trajectoire")) === "600";
+            },
+        },
+        {
+            competence: "chmod_chiffres",
+            consigne: ["Bintou : « Moteur : toi tout, équipage lire et lancer, intrus rien. »"],
+            fichiers: { moteur: { droits: "777", contenu: "vroum" } },
+            man: "chmod",
+            solution: "chmod 750 moteur",
+            trous: "chmod ___ moteur",
+            question: "7 pour toi, 5 pour l'équipage... et pour les intrus ?",
+            explication: "750 : rwxr-x---.",
+            verifier: function (ctx) {
+                return FS.chiffres(ctx.fs.droits("moteur")) === "750";
+            },
+        },
+        {
+            competence: "chmod_chiffres",
+            consigne: ["Mandi : « J'ai effacé ton journal. »", "Bintou : « Effacer dépend du DOSSIER. »", "Coffre : lire et entrer, pour tous, sans écrire."],
+            fichiers: { coffre: { dossier: true, droits: "777", contenu: "" } },
+            man: "chmod",
+            solution: "chmod 555 coffre",
+            trous: "chmod ___ coffre",
+            question: "r + x pour tous, sans w : quel chiffre ?",
+            explication: "555 : r-xr-xr-x.",
+            verifier: function (ctx) {
+                return FS.chiffres(ctx.fs.droits("coffre")) === "555";
+            },
+        },
+        {
+            competence: "chmod_chiffres",
+            consigne: ["Bintou : « Ton journal intime : toi seul, en lecture. »"],
+            fichiers: { journal: { droits: "644", contenu: "cher journal" } },
+            man: "chmod",
+            solution: "chmod 400 journal",
+            trous: "chmod ___ journal",
+            question: "Toi en lecture seule : quel chiffre pour toi ?",
+            explication: "400 : r--------.",
+            verifier: function (ctx) {
+                return FS.chiffres(ctx.fs.droits("journal")) === "400";
+            },
+        },
+        {
+            competence: "chmod_chiffres",
+            consigne: ["Vendeur : « Ma boutique : moi tout, les autres regardent et entrent. »"],
+            fichiers: { boutique: { dossier: true, droits: "700", contenu: "" } },
+            man: "chmod",
+            solution: "chmod 755 boutique",
+            trous: "chmod ___ boutique",
+            question: "Les autres lisent et entrent : quel chiffre pour eux ?",
+            explication: "755 : rwxr-xr-x.",
+            verifier: function (ctx) {
+                return FS.chiffres(ctx.fs.droits("boutique")) === "755";
+            },
+        },
+        {
+            competence: "chmod_chiffres",
+            consigne: ["Mandi : « Partageons la cabine. »", "Bintou : « Non. Toi tout, eux rien. »"],
+            fichiers: { cabine: { dossier: true, droits: "777", contenu: "" } },
+            man: "chmod",
+            solution: "chmod 700 cabine",
+            trous: "chmod ___ cabine",
+            question: "Les autres n'ont plus rien : quel chiffre pour eux ?",
+            explication: "700 : rwx------.",
+            verifier: function (ctx) {
+                return FS.chiffres(ctx.fs.droits("cabine")) === "700";
+            },
+        },
+        {
+            type: "branche",
+            consigne: ["Le haut-parleur de Mandi grésille."],
+            options: [
+                {
+                    titre: "Le couper",
+                    dit: "Silence.",
+                    etape: {
+                        competence: "chmod_chiffres",
+                        consigne: ["Plus aucun droit, pour personne."],
+                        fichiers: { micro: { droits: "666", contenu: "micro" } },
+                        solution: "chmod 000 micro",
+                        trous: "chmod ___ micro",
+                        question: "Aucun droit : quel chiffre ?",
+                        verifier: function (ctx) {
+                            return FS.chiffres(ctx.fs.droits("micro")) === "000";
+                        },
+                    },
+                },
+                {
+                    titre: "Le laisser parler sans qu'on écrive à sa place",
+                    dit: "Il parle. Personne n'écrit.",
+                    etape: {
+                        competence: "chmod_chiffres",
+                        consigne: ["Lecture pour tous, écriture pour personne."],
+                        fichiers: { micro: { droits: "666", contenu: "micro" } },
+                        solution: "chmod 444 micro",
+                        trous: "chmod ___ micro",
+                        question: "Tout le monde lit, personne n'écrit : quel chiffre ?",
+                        verifier: function (ctx) {
+                            return FS.chiffres(ctx.fs.droits("micro")) === "444";
+                        },
+                    },
+                },
+            ],
+        },
+    ],
+});
+</script>
+<script>
+Missions.ajouter({
+    numero: 4,
+    nom: "La liste des passagers",
+    competence: "sort",
+    rappels: ["chmod_chiffres", "ls_l"],
+    intro: [
+        "La Rame repart. Dans le wagon suivant, personne ne sait qui voyage à bord.",
+        "Bintou : « Qui manque à bord ? Range-moi ça. »",
+        "Toi : « Je ne les ai jamais vus. »",
+        "Bintou : « Justement. Les noms sont là. Range-les. »",
+        "Vendeur : « Une commande neuve pour une liste neuve. »",
+    ],
+    etapes: [
+        {
+            type: "vendeur",
+            commande: "sort",
+            consigne: ["Vendeur : « sort. Trente crédits, payables en rangeant ma caisse. »"],
+            options: ["Payer", "Marchander", "Mordre la marchandise"],
+            refus: {
+                2: "Vendeur : « Trente crédits. Ma caisse ne se marchande pas. »",
+                3: "Vendeur : « sort n'est pas comestible. »",
+            },
+            achete: "Vendeur : « sort est à toi. man sort pour la notice. »",
+        },
+        {
+            competence: "sort",
+            consigne: ["Vendeur : « Les couchettes. Et 10 ne vient pas avant 2, merci. »"],
+            preparer: function () {
+                return {
+                    fichiers: {
+                        couchettes: {
+                            droits: "644",
+                            contenu: V.melanger("suite:ordre:couchettes", ["1 Toi", "10 Vendeur", "7 Personne", "2 Bintou"]).join("\n"),
+                        },
+                    },
+                };
+            },
+            man: "sort",
+            solution: "sort -n couchettes",
+            trous: "sort __ couchettes",
+            question: "10 doit venir après 2 : comment trier par nombre ?",
+            explication: "-n compare les nombres, pas le texte.",
+            numerique: true,
+            verifier: V.sortie(["1 Toi", "2 Bintou", "7 Personne", "10 Vendeur"]),
+        },
+        {
+            competence: "sort",
+            consigne: ["Bintou : « Chaque nom une seule fois. »"],
+            preparer: function () {
+                return {
+                    fichiers: {
+                        pointages: {
+                            droits: "644",
+                            contenu: V.melanger("suite:ordre:pointages", ["Toi", "Mandi", "Bintou", "Toi", "Bintou"]).join("\n"),
+                        },
+                    },
+                };
+            },
+            man: "sort",
+            solution: "sort -u pointages",
+            trous: "sort __ pointages",
+            question: "Quelle option enlève les doublons ?",
+            explication: "-u garde une seule fois chaque ligne.",
+            verifier: V.sortie(["Bintou", "Mandi", "Toi"]),
+        },
+        {
+            competence: "sort",
+            consigne: ["Bintou : « Trie par date, deuxième colonne. Tu es inscrit deux fois... »"],
+            preparer: function () {
+                return {
+                    fichiers: {
+                        releves: {
+                            droits: "644",
+                            contenu: V.melanger("suite:ordre:releves", ["Toi 4112", "Bintou 1", "Toi 1"]).join("\n"),
+                        },
+                    },
+                };
+            },
+            man: "sort",
+            solution: "sort -n -k2 releves",
+            trous: "sort -n __ releves",
+            question: "Quelle option choisit la deuxième colonne ?",
+            explication: "-k2 trie sur la colonne 2. -n la lit comme un nombre.",
+            numerique: true,
+            verifier: function (ctx) {
+                var l = ctx.sortie,
+                    restants = { "Bintou 1": true, "Toi 1": true, "Toi 4112": true },
+                    prec = -1;
+                if (l.length !== 3) return false;
+                for (var i = 0; i < l.length; i++) {
+                    if (!restants[l[i]]) return false;
+                    restants[l[i]] = false;
+                    var n = parseInt(l[i].split(" ")[1], 10);
+                    if (!(n >= prec)) return false;
+                    prec = n;
+                }
+                return true;
+            },
+        },
+        {
+            competence: "sort",
+            consigne: ["Bintou : « Les passagers, par ordre alphabétique. »"],
+            preparer: function () {
+                return {
+                    fichiers: {
+                        passagers: {
+                            droits: "644",
+                            contenu: V.melanger("suite:ordre:passagers", ["Zoé", "Bintou", "Toi", "Alain"]).join("\n"),
+                        },
+                    },
+                };
+            },
+            man: "sort",
+            solution: "sort passagers",
+            trous: "sort ________",
+            question: "Quelle commande trie les lignes ?",
+            explication: "sort, sans option, range du A au Z.",
+            verifier: V.sortie(["Alain", "Bintou", "Toi", "Zoé"]),
+        },
+        {
+            competence: "sort",
+            consigne: ["Bintou : « L'oxygène : le plus grand d'abord. »"],
+            preparer: function () {
+                return {
+                    fichiers: {
+                        oxygene: {
+                            droits: "644",
+                            contenu: V.melanger("suite:ordre:oxygene", ["8", "40", "3", "25"]).join("\n"),
+                        },
+                    },
+                };
+            },
+            man: "sort",
+            solution: "sort -nr oxygene",
+            trous: "sort -n_ oxygene",
+            question: "Quelle option inverse l'ordre ?",
+            explication: "-r inverse ; avec -n, le plus grand passe devant.",
+            numerique: true,
+            inverse: true,
+            verifier: V.sortie(["40", "25", "8", "3"]),
+        },
+        {
+            competence: "sort",
+            consigne: ["Vendeur : « Mes prix à l'envers, du Z au A. Ça fait riche. »"],
+            preparer: function () {
+                return {
+                    fichiers: {
+                        articles: {
+                            droits: "644",
+                            contenu: V.melanger("suite:ordre:articles", ["corde", "savon", "ail"]).join("\n"),
+                        },
+                    },
+                };
+            },
+            man: "sort",
+            solution: "sort -r articles",
+            trous: "sort __ articles",
+            question: "Quelle option renverse l'ordre alphabétique ?",
+            explication: "-r range du Z au A.",
+            inverse: true,
+            verifier: V.sortie(["savon", "corde", "ail"]),
+        },
+        {
+            type: "branche",
+            consigne: ["Bintou : « Tu te souviens de moi ? »"],
+            options: [
+                {
+                    titre: "« Non. »",
+                    dit: "Bintou : « Alors range les noms, sans doublon. »",
+                    etape: {
+                        competence: "sort",
+                        consigne: ["Range les noms, sans doublon."],
+                        fichiers: { noms: { droits: "644", contenu: "Toi\nBintou\nToi" } },
+                        solution: "sort -u noms",
+                        trous: "sort __ noms",
+                        question: "Quelle option enlève les doublons ?",
+                        verifier: V.sortie(["Bintou", "Toi"]),
+                    },
+                },
+                {
+                    titre: "« Me voilà, avec l'aide. »",
+                    dit: "Bintou : « Bien. Elle vérifie : en ordre inverse, sans doublon. »",
+                    etape: {
+                        competence: "sort",
+                        consigne: ["Noms en ordre inverse, sans doublon."],
+                        fichiers: { noms: { droits: "644", contenu: "Toi\nBintou\nToi" } },
+                        solution: "sort -u -r noms",
+                        trous: "sort __ __ noms",
+                        question: "Quelles deux options : doublons et ordre ?",
+                        verifier: V.sortie(["Toi", "Bintou"]),
+                    },
+                },
+            ],
+        },
+    ],
+});
+</script>
+<script>
+Missions.ajouter({
+    numero: 5,
+    nom: "La radio",
+    competence: "tube",
+    rappels: ["sort", "chmod_lettres"],
+    intro: [
+        "Un grésillement sort du haut-parleur. Une voix que tu connais, mais déformée.",
+        "Vendeur : « Ce que dit le premier, le second l'entend. »",
+        "Toi : « Le premier ? »",
+        "Vendeur : « Celui qui commande avant le tube. »",
+    ],
+    etapes: [
+        {
+            type: "vendeur",
+            commande: "grep",
+            consigne: ["Vendeur : « Le tube |. Tes chaussures. »"],
+            options: ["Payer", "Marchander", "Mordre la marchandise"],
+            refus: {
+                2: "Vendeur : « Une chaussure, c'est déjà donné. »",
+                3: "Vendeur : « Le tube ne se mâche pas. »",
+            },
+            achete: "Vendeur : « Le tube est à toi. Ce que le premier dit, le second l'entend. »",
+        },
+        {
+            competence: "tube",
+            consigne: ["Ta voix, à la radio : « ...BZZZ... »", "Toi : « C'est moi ? »", "Enlève les BZZZ."],
+            fichiers: { radio: { droits: "644", contenu: "2 ferme\nBZZZ\n1 Avant la soute\nBZZZ\n3 la passerelle" } },
+            man: "grep",
+            solution: "cat radio | grep -v BZZZ",
+            trous: "cat radio | grep __ BZZZ",
+            question: "Quelle option de grep enlève le motif ?",
+            explication: "-v garde les lignes qui ne contiennent pas le motif.",
+            tube: true,
+            inverser: true,
+            verifier: V.sortie(["2 ferme", "1 Avant la soute", "3 la passerelle"]),
+        },
+        {
+            competence: "tube",
+            consigne: ["Bintou : « Maintenant dans l'ordre. »"],
+            fichiers: { radio: { droits: "644", contenu: "2 ferme\nBZZZ\n1 Avant la soute\n3 la passerelle" } },
+            man: "sort",
+            solution: "cat radio | grep -v BZZZ | sort -n",
+            trous: "cat radio | grep __ BZZZ | sort __",
+            question: "Combien de maillons, et quelle option trie par nombre ?",
+            explication: "Trois maillons : cat, grep -v, sort -n.",
+            tube: true,
+            numerique: true,
+            verifier: V.sortie(["1 Avant la soute", "2 ferme", "3 la passerelle"]),
+        },
+        {
+            competence: "tube",
+            consigne: ["Bintou : « Garde seulement les lignes où l'on parle de moi. »"],
+            fichiers: { radio: { droits: "644", contenu: "Bintou va bien\nBZZZ\nrien\noù est Bintou" } },
+            man: "grep",
+            solution: "grep Bintou radio",
+            trous: "grep ______ radio",
+            question: "Quelle commande garde les lignes qui contiennent un mot ?",
+            explication: "grep garde les lignes qui contiennent le motif.",
+            verifier: V.sortie(["Bintou va bien", "où est Bintou"]),
+        },
+        {
+            competence: "tube",
+            consigne: ["Toi : « Des fichiers de troll ici ? »", "Liste, puis filtre."],
+            fichiers: {
+                troll_note: { droits: "644", contenu: "grrr" },
+                carte: { droits: "644", contenu: "plan" },
+                troll_os: { droits: "644", contenu: "grrr" },
+            },
+            man: "ls",
+            solution: "ls -l | grep troll",
+            trous: "ls __ | grep _____",
+            question: "Quel maillon liste, quel maillon filtre ?",
+            explication: "ls -l liste avec les droits, grep troll garde deux lignes.",
+            tube: true,
+            detail: true,
+            verifier: function (ctx) {
+                var t = ctx.sortie.join("\n");
+                return ctx.sortie.length === 2 && t.indexOf("troll_note") !== -1 && t.indexOf("troll_os") !== -1;
+            },
+        },
+        {
+            competence: "tube",
+            consigne: ["Bintou : « Deux sources, le mot secteur, aucun doublon. »"],
+            fichiers: {
+                radio: { droits: "644", contenu: "secteur 7\nbruit" },
+                journal: { droits: "644", contenu: "secteur 7\nsecteur 2" },
+            },
+            man: "sort",
+            solution: "cat radio journal | grep secteur | sort -u",
+            trous: "cat radio journal | grep _______ | sort __",
+            question: "Quelle option enlève les doublons ?",
+            explication: "sort -u garde une seule fois chaque ligne.",
+            tube: true,
+            verifier: V.sortie(["secteur 2", "secteur 7"]),
+        },
+        {
+            type: "branche",
+            consigne: ["Ta propre voix appelle."],
+            options: [
+                {
+                    titre: "Répondre",
+                    dit: "Ta voix : « Fusionne, garde secteur, sans doublon. »",
+                    etape: {
+                        competence: "tube",
+                        consigne: ["Fusionne, garde « secteur », sans doublon."],
+                        fichiers: {
+                            radio: { droits: "644", contenu: "secteur 7\nbruit" },
+                            journal: { droits: "644", contenu: "secteur 7\nsecteur 2" },
+                        },
+                        solution: "cat radio journal | grep secteur | sort -u",
+                        trous: "cat radio journal | grep _______ | sort __",
+                        question: "Quelle option enlève les doublons ?",
+                        verifier: V.sortie(["secteur 2", "secteur 7"]),
+                    },
+                },
+                {
+                    titre: "Couper la radio",
+                    dit: "La radio se tait. Personne ne la lit.",
+                    etape: {
+                        competence: "chmod_lettres",
+                        consigne: ["Interdis sa lecture à tous."],
+                        fichiers: { radio: { droits: "644", contenu: "secteur 7" } },
+                        solution: "chmod a-r radio",
+                        trous: "chmod a-r _____",
+                        question: "Qui doit perdre la lecture ?",
+                        verifier: function (ctx) {
+                            var d = ctx.fs.droits("radio");
+                            return d.charAt(0) !== "r" && d.charAt(3) !== "r" && d.charAt(6) !== "r";
+                        },
+                    },
+                },
+            ],
+        },
+    ],
+});
+</script>
+<script>
+Missions.ajouter({
+    numero: 6,
+    nom: "La soute",
+    competence: "chaine",
+    rappels: ["sort", "chmod_chiffres"],
+    intro: [
+        "La Rame entre dans la soute. Des caisses partout, et un Radoteur qui parle seul.",
+        "Radoteur : « Les ordres ! Les ordres ! Les ordres ! »",
+        "Bintou : « Ses ordres se répètent. Range, filtre, et fais-le taire. »",
+        "Toi : « Encore du tri. »",
+        "Bintou : « Avec un tube, cette fois. »",
+    ],
+    etapes: [
+        {
+            competence: "chaine",
+            consigne: ["Toi : « Une fois suffit. »", "Fais taire les répétitions."],
+            fichiers: { ordres: { droits: "644", contenu: "rester\ndormir\nrester\nrester\ndormir" } },
+            man: "sort",
+            solution: "cat ordres | sort -u",
+            trous: "cat ordres | sort __",
+            question: "Quelle option enlève les doublons ?",
+            explication: "sort -u garde une seule fois chaque ordre.",
+            tube: true,
+            verifier: V.sortie(["dormir", "rester"]),
+        },
+        {
+            competence: "chaine",
+            consigne: ["Bintou : « La plus grosse caisse de vivres en tête. »"],
+            fichiers: { cargaison: { droits: "644", contenu: "vivres 31\nvivres 12\nvide 0\nvivres 4\noutils 9" } },
+            man: "sort",
+            solution: "cat cargaison | grep vivres | sort -k2 -nr",
+            trous: "cat cargaison | grep ______ | sort -k2 -__",
+            question: "Quelle colonne porte le poids, et dans quel ordre ?",
+            explication: "-k2 -nr trie la colonne 2 du plus grand au plus petit.",
+            tube: true,
+            numerique: true,
+            inverse: true,
+            verifier: V.sortie(["vivres 31", "vivres 12", "vivres 4"]),
+        },
+        {
+            competence: "chaine",
+            consigne: ["Les Jumeaux : « Devine lequel est piégé. Devine ! »", "Liste seulement les lignes des Jumeaux."],
+            fichiers: {
+                jumeau_a: { droits: "755", contenu: "a" },
+                jumeau_b: { droits: "755", contenu: "b" },
+                caisse: { droits: "644", contenu: "c" },
+            },
+            man: "grep",
+            solution: "ls -l | grep jumeau",
+            trous: "ls __ | grep ______",
+            question: "Quel maillon liste les droits ?",
+            explication: "ls -l montre les lignes, grep jumeau en garde deux.",
+            tube: true,
+            detail: true,
+            verifier: function (ctx) {
+                var t = ctx.sortie.join("\n");
+                return ctx.sortie.length === 2 && t.indexOf("jumeau_a") !== -1 && t.indexOf("jumeau_b") !== -1;
+            },
+        },
+        {
+            competence: "chaine",
+            consigne: ["Radoteur : « Vide ! Vide ! »", "Retire les caisses vides, puis classe par poids croissant (colonne 2)."],
+            fichiers: { cargaison: { droits: "644", contenu: "eau 30\nvide 0\nriz 4\nvide 1\nsel 12" } },
+            man: "grep",
+            solution: "grep -v vide cargaison | sort -k2 -n",
+            trous: "grep __ vide cargaison | sort -k2 -_",
+            question: "Quel maillon enlève « vide » ?",
+            explication: "grep -v retire les lignes, sort -k2 -n classe par poids.",
+            tube: true,
+            inverser: true,
+            numerique: true,
+            verifier: V.sortie(["riz 4", "sel 12", "eau 30"]),
+        },
+        {
+            competence: "chaine",
+            consigne: ["Bintou : « Deux listes. Chaque ordre une fois, à l'envers. »"],
+            fichiers: {
+                a: { droits: "644", contenu: "manger\nfuir" },
+                b: { droits: "644", contenu: "fuir\nchanter" },
+            },
+            man: "sort",
+            solution: "cat a b | sort -u -r",
+            trous: "cat a b | sort __ __",
+            question: "Doublons et ordre inverse : quelles options ?",
+            explication: "sort -u -r : chaque ordre une fois, du Z au A.",
+            tube: true,
+            verifier: V.sortie(["manger", "fuir", "chanter"]),
+        },
+        {
+            competence: "chmod_lettres",
+            consigne: ["Les Jumeaux : « Tu ne nous désarmeras pas ! »", "Désarme jumeau_a."],
+            fichiers: { jumeau_a: { droits: "755", contenu: "TICKET" } },
+            man: "chmod",
+            solution: "chmod a-x jumeau_a",
+            trous: "chmod a-x ________",
+            question: "Qui doit perdre le droit de lancer ?",
+            explication: "a-x retire x à tous.",
+            verifier: V.aucuneExecution("jumeau_a"),
+        },
+        {
+            type: "branche",
+            consigne: ["Radoteur a faim."],
+            options: [
+                {
+                    titre: "Le nourrir",
+                    dit: "Radoteur : « Mandi craint le hasard. »",
+                    etape: {
+                        competence: "dossier_droits",
+                        consigne: ["Déplace biscuit dans radoteur."],
+                        fichiers: {
+                            biscuit: { droits: "644", contenu: "sec" },
+                            radoteur: { dossier: true, droits: "700", contenu: "" },
+                        },
+                        solution: "mv biscuit radoteur",
+                        trous: "mv ______ ________",
+                        question: "Quelle commande déplace un fichier ?",
+                        verifier: function (ctx) {
+                            return ctx.fs.existe("radoteur/biscuit") && !ctx.fs.existe("biscuit");
+                        },
+                    },
+                },
+                {
+                    titre: "L'enfermer",
+                    dit: "Radoteur : « Je resterai. Mais enfermé. »",
+                    etape: {
+                        competence: "dossier_droits",
+                        consigne: ["Son dossier : toi lire et entrer, les autres rien."],
+                        fichiers: { radoteur: { dossier: true, droits: "777", contenu: "" } },
+                        solution: "chmod 500 radoteur",
+                        trous: "chmod ___ radoteur",
+                        question: "r + x pour toi : quelle somme ?",
+                        verifier: V.chiffres("radoteur", "500"),
+                    },
+                },
+            ],
+        },
+    ],
+});
+</script>
+<script>
+Missions.ajouter({
+    numero: 7,
+    nom: "La table de jeu",
+    competence: "shuf",
+    rappels: ["tube", "sort"],
+    intro: [
+        "Au fond de la soute, une table de jeu. Gros Pair y triche depuis le départ.",
+        "Gros Pair : « Je gagne toujours. Toujours toujours. »",
+        "Vendeur : « shuf te donne le hasard. Le vrai. Pas celui de Gros Pair. »",
+        "Bintou : « Tu tireras avant lui. »",
+    ],
+    etapes: [
+        {
+            type: "vendeur",
+            commande: "shuf",
+            consigne: ["Vendeur : « shuf. Gratuit si tu bats le gros. Frais de dossier : ta chaussette. »"],
+            options: ["Payer", "Marchander", "Mordre la marchandise"],
+            refus: {
+                2: "Vendeur : « La chaussette est un prix fixe. »",
+                3: "Vendeur : « shuf n'a aucun goût. »",
+            },
+            achete: "Vendeur : « shuf est à toi. man shuf pour la notice. »",
+        },
+        {
+            competence: "shuf",
+            consigne: ["Vendeur : « Mélange les dés. »"],
+            fichiers: { des: { droits: "644", contenu: "1\n2\n3\n4\n5\n6" } },
+            man: "shuf",
+            solution: "shuf des",
+            trous: "shuf ___",
+            question: "Quelle commande mélange des lignes ?",
+            explication: "shuf mélange les six faces. Le tirage suit la graine.",
+            verifier: V.lignesEgales(6, ["1", "2", "3", "4", "5", "6"]),
+        },
+        {
+            competence: "shuf",
+            consigne: ["Gros Pair : « UNE face. Une ! »"],
+            fichiers: { des: { droits: "644", contenu: "1\n2\n3\n4\n5\n6" } },
+            man: "shuf",
+            solution: "shuf -n 1 des",
+            trous: "shuf __ 1 des",
+            question: "Quelle option ne garde qu'une ligne ?",
+            explication: "-n 1 garde une face après le mélange.",
+            verifier: V.nombres(1, 1, 6),
+        },
+        {
+            competence: "chmod_lettres",
+            consigne: ["Toi : « Tu lisais le fichier. »", "Interdis-le aux intrus."],
+            fichiers: { des: { droits: "644", contenu: "1" } },
+            man: "chmod",
+            solution: "chmod o-r des",
+            trous: "chmod o-r ___",
+            question: "Qui sont les intrus, dans les neuf lettres ?",
+            verifier: function (ctx) {
+                return ctx.fs.droits("des").charAt(6) !== "r";
+            },
+        },
+        {
+            competence: "shuf",
+            consigne: ["Gros Pair : « Pile ! Ou face ! »", "Mélange les deux mots sans fichier."],
+            fichiers: {},
+            man: "shuf",
+            solution: "shuf -e pile face",
+            trous: "shuf -_ pile face",
+            question: "Quelle option donne les mots sur la ligne ?",
+            explication: "-e mélange les éléments écrits après l'option.",
+            verifier: V.lignesEgales(2, ["pile", "face"]),
+        },
+        {
+            competence: "shuf",
+            consigne: ["Vendeur : « Deux nombres entre 1 et 6. »"],
+            fichiers: {},
+            man: "shuf",
+            solution: "shuf -i 1-6 -n 2",
+            trous: "shuf -i 1-6 -n _",
+            question: "Quelle option donne une plage de nombres ?",
+            explication: "-i 1-6 fabrique les nombres, -n 2 en garde deux.",
+            verifier: V.nombres(2, 1, 6),
+        },
+        {
+            competence: "shuf",
+            consigne: ["Toi : « Regarde : mélanger puis trier. »", "Fais-le."],
+            fichiers: { des: { droits: "644", contenu: "1\n2\n3\n4\n5\n6" } },
+            man: "sort",
+            solution: "shuf des | sort",
+            trous: "shuf des | ____",
+            question: "Quel second maillon remet dans l'ordre ?",
+            explication: "Le tube envoie le mélange à sort, qui le range.",
+            tube: true,
+            verifier: V.sortie(["1", "2", "3", "4", "5", "6"]),
+        },
+        {
+            type: "branche",
+            consigne: ["Gros Pair réclame une revanche."],
+            options: [
+                {
+                    titre: "Le dénoncer",
+                    dit: "Gros Pair : « Mes dés sont honnêtes ! »",
+                    etape: {
+                        competence: "ls_l",
+                        consigne: ["Montre les droits de ses dés."],
+                        fichiers: { des: { droits: "644", contenu: "1" } },
+                        solution: "ls -l",
+                        trous: "ls __",
+                        question: "Quelle option de ls montre les droits ?",
+                        detail: true,
+                        verifier: function (ctx) {
+                            return ctx.sortie.length === 1 && ctx.sortie[0].indexOf("des") !== -1 && /\d{3}|[r-][w-][x-]/.test(ctx.sortie[0]);
+                        },
+                    },
+                },
+                {
+                    titre: "Rejouer honnêtement",
+                    dit: "Gros Pair : « Une face. La vraie. »",
+                    etape: {
+                        competence: "shuf",
+                        consigne: ["Tire une face."],
+                        fichiers: { des: { droits: "644", contenu: "1\n2\n3\n4\n5\n6" } },
+                        solution: "shuf -n 1 des",
+                        trous: "shuf __ 1 des",
+                        question: "Quelle option ne garde qu'une ligne ?",
+                        verifier: V.nombres(1, 1, 6),
+                    },
+                },
+            ],
+        },
+    ],
+});
+</script>
+<script>
+/*
+ * Les caps de la mission 8 : les mines changent avec la graine.
+ * La correction lit les mêmes clés : suite:mines:8:1, :4 et :6.
+ */
+function capsAvecMines(cle, noms, nombreMines) {
+    return V.melanger(cle, noms).map(function (nom, i) {
+        return nom + (i < nombreMines ? " mine" : " libre");
+    });
+}
+
+function capsCarburant(cle) {
+    return V.melanger(cle, ["nord", "sud", "est", "ouest"]).map(function (nom, i) {
+        var etat = i === 0 ? "mine" : "libre",
+            carburant = i === 1 ? "vide" : "carburant";
+        return nom + " " + etat + " " + carburant;
+    });
+}
+
+Missions.ajouter({
+    numero: 8,
+    nom: "Le champ de débris",
+    competence: "shuf",
+    rappels: ["dossier_droits", "shuf"],
+    intro: [
+        "Un hublot s'ouvre sur un champ de débris. Des roches tournent autour de la Rame.",
+        "Mandi : « Je sais ce que tu vas choisir. »",
+        "Bintou : « Alors ne choisis pas. Filtre, puis laisse le hasard choisir. »",
+        "Toi : « Et si le hasard choisit une mine ? »",
+        "Bintou : « C'est pour ça qu'on filtre d'abord. »",
+    ],
+    etapes: [
+        {
+            competence: "tube",
+            consigne: ["Bintou : « Filtre les mines PUIS tire un seul cap. »", "(cat caps pour voir)"],
+            preparer: function () {
+                return { fichiers: { caps: { droits: "644", contenu: capsAvecMines("suite:mines:8:1", ["sud", "zenith", "nadir", "ouest", "est", "nord"], 2).join("\n") } } };
+            },
+            man: "shuf",
+            solution: "grep -v mine caps | shuf -n 1",
+            trous: "grep __ mine caps | shuf -n _",
+            question: "Quel maillon enlève les mines, quel maillon tire ?",
+            explication: "grep -v mine retire les caps minés, shuf -n 1 en tire un.",
+            tube: true,
+            inverser: true,
+            verifier: V.tire(1, / libre$/),
+        },
+        {
+            competence: "shuf",
+            consigne: ["Mandi : « Trois sauts ? Je les connais déjà. »", "Tire trois caps sûrs."],
+            preparer: function () {
+                return { fichiers: { caps: { droits: "644", contenu: capsAvecMines("suite:mines:8:1", ["sud", "zenith", "nadir", "ouest", "est", "nord"], 2).join("\n") } } };
+            },
+            man: "shuf",
+            solution: "grep -v mine caps | shuf -n 3",
+            trous: "grep __ mine caps | shuf -n _",
+            question: "Combien de caps garder ?",
+            explication: "shuf -n 3 garde trois caps libres, tous différents.",
+            tube: true,
+            verifier: V.tire(3, / libre$/),
+        },
+        {
+            competence: "shuf",
+            consigne: ["Bintou : « Un nombre de 1 à 9 pour la sonde. Sans fichier. »"],
+            fichiers: {},
+            man: "shuf",
+            solution: "shuf -i 1-9 -n 1",
+            trous: "shuf -i 1-9 -n _",
+            question: "Quelle option fabrique les nombres ?",
+            verifier: V.nombres(1, 1, 9),
+        },
+        {
+            competence: "chaine",
+            consigne: ["Bintou : « Sans mine ET avec carburant, puis un seul tirage. »"],
+            preparer: function () {
+                return { fichiers: { caps: { droits: "644", contenu: capsCarburant("suite:mines:8:4").join("\n") } } };
+            },
+            man: "grep",
+            solution: "grep -v mine caps | grep carburant | shuf -n 1",
+            trous: "grep __ mine caps | grep _________ | shuf -n _",
+            question: "Combien de filtres avant le tirage ?",
+            explication: "Trois maillons : deux filtres, puis un tirage.",
+            tube: true,
+            inverser: true,
+            verifier: function (ctx) {
+                return ctx.sortie.length === 1 && ctx.sortie[0].indexOf("carburant") !== -1 && ctx.sortie[0].indexOf("mine") === -1;
+            },
+        },
+        {
+            competence: "shuf",
+            consigne: ["Mandi : « Quelle sonde ? »", "Toi : « Moi-même je l'ignore. »"],
+            fichiers: {
+                sonde_a: { droits: "644", contenu: "a" },
+                sonde_b: { droits: "644", contenu: "b" },
+                sonde_c: { droits: "644", contenu: "c" },
+            },
+            man: "ls",
+            solution: "ls | shuf -n 1",
+            trous: "ls | shuf -n _",
+            question: "Quel maillon liste, quel maillon tire ?",
+            verifier: V.lignesEgales(1, ["sonde_a", "sonde_b", "sonde_c"]),
+        },
+        {
+            type: "branche",
+            consigne: ["Deux routes dans les débris."],
+            options: [
+                {
+                    titre: "Passage court",
+                    dit: "Bintou : « Deux caps au hasard parmi les libres. »",
+                    etape: {
+                        competence: "tube",
+                        consigne: ["Deux caps au hasard parmi les libres."],
+                        preparer: function () {
+                            return { fichiers: { caps: { droits: "644", contenu: capsAvecMines("suite:mines:8:6", ["nord", "sud", "est", "ouest"], 1).join("\n") } } };
+                        },
+                        solution: "grep -v mine caps | shuf -n 2",
+                        trous: "grep __ mine caps | shuf -n _",
+                        question: "Quel filtre, puis combien de caps ?",
+                        verifier: V.tire(2, / libre$/),
+                    },
+                },
+                {
+                    titre: "Détour",
+                    dit: "Mandi : « Un détour. Combien de jours ? »",
+                    etape: {
+                        competence: "shuf",
+                        consigne: ["Tire un nombre de jours de 1 à 9."],
+                        fichiers: {},
+                        solution: "shuf -i 1-9 -n 1",
+                        trous: "shuf -i 1-9 -n _",
+                        question: "Quelle option fabrique la plage ?",
+                        verifier: V.nombres(1, 1, 9),
+                    },
+                },
+            ],
+        },
+    ],
+});
+</script>
+<script>
+Missions.ajouter({
+    numero: 9,
+    nom: "La passerelle",
+    competence: "chaine",
+    rappels: ["chmod_chiffres", "chaine"],
+    intro: [
+        "La Rame approche de l'arrivée. Sur la passerelle, Mandi attend dans un grand fauteuil.",
+        "Mandi, un petit homme gris dans un grand fauteuil : « À l'arrivée, je m'éteins. Tu comprends ? »",
+        "Toi : « Je comprends. »",
+        "Bintou : « Tu descends quand même. »",
+    ],
+    etapes: [
+        {
+            competence: "chmod_chiffres",
+            consigne: ["Toi : « Je comprends. Je descends quand même. »", "Commandes : lire et entrer pour toi seul."],
+            fichiers: { commandes: { dossier: true, droits: "777", contenu: "" } },
+            man: "chmod",
+            solution: "chmod 500 commandes",
+            trous: "chmod ___ commandes",
+            question: "r + x pour toi, rien pour les autres : quelle somme ?",
+            verifier: V.chiffres("commandes", "500"),
+        },
+        {
+            competence: "chaine",
+            consigne: ["Bintou : « Vire ses ordres, range les vrais par date (colonne 2). »"],
+            fichiers: { ordres: { droits: "644", contenu: "Mandi-dormir 9\nMandi-tourner 1\nouvrir 3\nviser 1\nfreiner 2" } },
+            man: "sort",
+            solution: "cat ordres | grep -v Mandi | sort -k2 -n",
+            trous: "cat ordres | grep __ Mandi | sort -k2 -_",
+            question: "Quel maillon enlève Mandi, quelle option trie la colonne 2 ?",
+            explication: "grep -v Mandi, puis sort -k2 -n.",
+            tube: true,
+            inverser: true,
+            numerique: true,
+            verifier: V.sortie(["viser 1", "freiner 2", "ouvrir 3"]),
+        },
+        {
+            competence: "tube",
+            consigne: ["Mandi : « Mon code, tu ne l'auras pas. »", "Dédoublonne les codes puis mélange-les."],
+            fichiers: { carnets: { droits: "644", contenu: "code A\ncode B\ncode A\nnote" } },
+            man: "shuf",
+            solution: "grep code carnets | sort -u | shuf",
+            trous: "grep ____ carnets | sort __ | shuf",
+            question: "Trois maillons : filtrer, dédoublonner, mélanger.",
+            explication: "grep code, sort -u, shuf.",
+            tube: true,
+            verifier: function (ctx) {
+                return ctx.sortie.length === 2 && ctx.sortie.join("|").match(/^code [AB]\|code [AB]$/) !== null;
+            },
+        },
+        {
+            competence: "ls_l",
+            consigne: ["Mandi : « Cherche donc ce qui est à moi. »"],
+            fichiers: {
+                Mandi_cle: { droits: "644", contenu: "a" },
+                plan: { droits: "644", contenu: "b" },
+                Mandi_journal: { droits: "644", contenu: "c" },
+            },
+            man: "grep",
+            solution: "ls -l | grep Mandi",
+            trous: "ls __ | grep _____",
+            question: "Quel maillon montre les droits ?",
+            tube: true,
+            detail: true,
+            verifier: function (ctx) {
+                var t = ctx.sortie.join("\n");
+                return ctx.sortie.length === 2 && t.indexOf("Mandi_cle") !== -1 && t.indexOf("Mandi_journal") !== -1;
+            },
+        },
+        {
+            competence: "chmod_chiffres",
+            consigne: ["Bintou : « Atterrissage : toi lire et lancer, les autres rien. »"],
+            fichiers: { atterrissage: { droits: "666", contenu: "Train sorti." } },
+            man: "chmod",
+            solution: "chmod 500 atterrissage",
+            trous: "chmod ___ atterrissage",
+            question: "r + x, et rien pour les autres ?",
+            verifier: V.chiffres("atterrissage", "500"),
+        },
+        {
+            competence: "script",
+            consigne: ["Bintou : « Lance ! »"],
+            fichiers: { atterrissage: { droits: "500", contenu: "Train sorti. Mandi ferme les yeux." } },
+            man: "",
+            solution: "./atterrissage",
+            trous: "__atterrissage",
+            question: "Comment lance-t-on un programme du dossier courant ?",
+            verifier: V.contient("Train sorti"),
+        },
+        {
+            type: "branche",
+            consigne: ["Le journal de Mandi est ouvert."],
+            options: [
+                {
+                    titre: "Le lire",
+                    dit: "Bintou : « Quatre mille cent douze jours à avoir peur, seul. »",
+                    etape: {
+                        competence: "chaine",
+                        consigne: ["Lis le journal de Mandi."],
+                        fichiers: { journal_mandi: { droits: "400", contenu: "J'ai peur de m'éteindre." } },
+                        solution: "cat journal_mandi",
+                        trous: "cat _____________",
+                        question: "Quelle commande affiche un fichier ?",
+                        verifier: V.contient("peur"),
+                    },
+                },
+                {
+                    titre: "Refuser",
+                    dit: "Mandi : « Alors ferme-le. À tout le monde. »",
+                    etape: {
+                        competence: "chmod_chiffres",
+                        consigne: ["Ferme-le à tout le monde."],
+                        fichiers: { journal_mandi: { droits: "644", contenu: "J'ai peur de m'éteindre." } },
+                        solution: "chmod 000 journal_mandi",
+                        trous: "chmod ___ journal_mandi",
+                        question: "Aucun droit : quel chiffre ?",
+                        verifier: V.chiffres("journal_mandi", "000"),
+                    },
+                },
+            ],
+        },
+    ],
+});
+</script>
+<script>
+Missions.ajouter({
+    numero: 10,
+    nom: "Terminus",
+    competence: "chaine",
+    rappels: ["sort", "shuf"],
+    intro: [
+        "Plus de Vendeur, plus d'indices. La Rame entre dans un ciel violet.",
+        "Les alarmes hurlent. Les lumières sautent. Bintou ne donne plus aucune piste.",
+        "Toi : « Je sais quoi faire. »",
+        "Bintou : « Alors fais-le. »",
+    ],
+    etapes: [
+        {
+            competence: "chaine",
+            consigne: ["ALARME : des survivants. Chaque vivant une seule fois (capsules et cales)."],
+            fichiers: {
+                capsules: { droits: "644", contenu: "Bintou vivant\nchaise cassée" },
+                cales: { droits: "644", contenu: "Vendeur vivant\nBintou vivant" },
+            },
+            solution: "cat capsules cales | grep vivant | sort -u",
+            trous: "cat capsules cales | grep ______ | sort __",
+            question: "",
+            sansAide: true,
+            tube: true,
+            verifier: V.sortie(["Bintou vivant", "Vendeur vivant"]),
+        },
+        {
+            competence: "shuf",
+            consigne: ["ALARME : une piste, sûre et imprévisible."],
+            fichiers: { pistes: { droits: "644", contenu: "alpha\nroche beta\ngamma\nroche delta" } },
+            solution: "grep -v roche pistes | shuf -n 1",
+            trous: "grep __ roche pistes | shuf -n _",
+            question: "",
+            sansAide: true,
+            tube: true,
+            verifier: V.tire(1, /^(alpha|gamma)$/),
+        },
+        {
+            type: "branche",
+            consigne: ["Le fauteuil de Mandi est dans le feu."],
+            options: [
+                {
+                    titre: "Lui ouvrir la capsule",
+                    dit: "Mandi : « Tu vas m'enfermer. »",
+                    etape: {
+                        competence: "dossier_droits",
+                        consigne: ["La capsule : toi tout, les autres lisent et entrent."],
+                        fichiers: { capsule: { dossier: true, droits: "000", contenu: "" } },
+                        solution: "chmod 755 capsule",
+                        trous: "chmod ___ capsule",
+                        question: "",
+                        sansAide: true,
+                        verifier: V.chiffres("capsule", "755"),
+                    },
+                },
+                {
+                    titre: "L'enfermer",
+                    dit: "Mandi : « Alors ferme-la. À tout le monde. »",
+                    retour: true,
+                    etape: {
+                        competence: "dossier_droits",
+                        consigne: ["Ferme la capsule à tout le monde."],
+                        fichiers: { capsule: { dossier: true, droits: "755", contenu: "" } },
+                        solution: "chmod 000 capsule",
+                        trous: "chmod ___ capsule",
+                        question: "",
+                        sansAide: true,
+                        verifier: V.chiffres("capsule", "000"),
+                    },
+                },
+            ],
+        },
+        {
+            competence: "chmod_lettres",
+            consigne: ["ALARME : la vanne nourrit le feu. Personne ne doit l'exécuter."],
+            fichiers: { vanne: { droits: "755", contenu: "vanne" } },
+            solution: "chmod a-x vanne",
+            trous: "chmod a-x _____",
+            question: "",
+            sansAide: true,
+            verifier: V.aucuneExecution("vanne"),
+        },
+        {
+            competence: "sort",
+            consigne: ["ALARME : la procédure est mélangée."],
+            fichiers: { procedure: { droits: "644", contenu: "3 freiner\n1 fermer\n10 ouvrir\n2 viser" } },
+            solution: "sort -n procedure",
+            trous: "sort __ procedure",
+            question: "",
+            sansAide: true,
+            numerique: true,
+            verifier: V.sortie(["1 fermer", "2 viser", "3 freiner", "10 ouvrir"]),
+        },
+        {
+            competence: "script",
+            consigne: ["ALARME : arme le script parachute pour toi."],
+            fichiers: { parachute: { droits: "000", contenu: "Parachute ouvert." } },
+            solution: "chmod u+rx parachute",
+            trous: "chmod u+__ parachute",
+            question: "",
+            sansAide: true,
+            verifier: function (ctx) {
+                var d = ctx.fs.droits("parachute");
+                return d.charAt(0) === "r" && d.charAt(2) === "x";
+            },
+        },
+        {
+            competence: "script",
+            consigne: ["Lance-le."],
+            fichiers: { parachute: { droits: "500", contenu: "Parachute ouvert." } },
+            solution: "./parachute",
+            trous: "__parachute",
+            question: "",
+            sansAide: true,
+            verifier: V.contient("Parachute"),
+        },
+        {
+            competence: "dossier_droits",
+            consigne: ["La porte s'ouvre : une plaine, deux soleils, aucun panneau.", "Bintou : « Nomme cet endroit. »"],
+            fichiers: {},
+            solution: "mkdir Chez_Nous",
+            trous: "mkdir ________",
+            question: "",
+            sansAide: true,
+            verifier: function (ctx) {
+                var r = ctx.fs.marche("Chez_Nous");
+                return !!r.noeud && r.noeud.dossier;
+            },
+        },
+        {
+            consigne: ["Le Vendeur essaie déjà de vendre tes chaussures à Mandi. Il est temps."],
+            fichiers: {},
+            solution: "exit",
+            trous: "____",
+            question: "",
+            sansAide: true,
+            verifier: function (ctx) {
+                return /^exit\s*$/.test(ctx.ligne);
+            },
+        },
+    ],
+});
+</script>
+<script>
+/*
+ * Correction : calcule ce que la graine impose.
+ * Jeu d'origine : le fichier qui porte le mot de passe sudo.
+ * Suite : le hublot de la mission 1 et les mines de la mission 8.
+ * Les clés sont celles des missions et de la pédagogie.
+ */
+var Correction = (function () {
+    var LETTRES_BIGFILES = ["L", "M", "Q", "R", "S", "T", "U", "V", "W"];
+
+    function echapper(s) {
+        return String(s).replace(/[&<>"']/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+    }
+
+    /* Même mélange que V.melanger dans les missions, clé fixe. */
+    function melanger(cle, liste) {
+        var h = Alea.stable(cle),
+            l = liste.slice();
+        for (var i = l.length - 1; i > 0; i--) {
+            var t = Math.floor(h() * (i + 1)),
+                tmp = l[i];
+            l[i] = l[t];
+            l[t] = tmp;
+        }
+        return l;
+    }
+
+    /* Fichier du mot de passe sudo, pour une graine donnée. */
+    function motDePasse(graine) {
+        Alea.definir(graine, false);
+        var i = Math.floor(LETTRES_BIGFILES.length * Alea.valeur("original:motdepasse"));
+        return {
+            lettre: LETTRES_BIGFILES[i],
+            fichier: LETTRES_BIGFILES[i] + ".txt",
+            commandes: ["cat " + LETTRES_BIGFILES[i] + ".txt", "grep password *"],
+        };
+    }
+
+    /* Mission 1 : numéro du hublot lisible par les intrus. */
+    function hublot(graine) {
+        Alea.definir(graine, false);
+        var n = Alea.entier("suite:hublot", 1, 3);
+        return { numero: n, fichier: "hublot" + n, commande: "chmod o-r hublot" + n };
+    }
+
+    /* Mission 8 : caps minés, selon les clés des étapes. */
+    function mines(graine) {
+        Alea.definir(graine, false);
+        function partage(cle, noms, nombre) {
+            var ordre = melanger(cle, noms);
+            return { mines: ordre.slice(0, nombre), surs: ordre.slice(nombre) };
+        }
+        return [
+            { etape: "Mission 8, étapes 1 et 2", partage: partage("suite:mines:8:1", ["sud", "zenith", "nadir", "ouest", "est", "nord"], 2) },
+            { etape: "Mission 8, étape 4", partage: partage("suite:mines:8:4", ["nord", "sud", "est", "ouest"], 1) },
+            { etape: "Mission 8, étape 6, passage court", partage: partage("suite:mines:8:6", ["nord", "sud", "est", "ouest"], 1) },
+        ];
+    }
+
+    function copie(a, b) {
+        var o = {},
+            k;
+        for (k in a) o[k] = a[k];
+        for (k in b || {}) o[k] = b[k];
+        return o;
+    }
+
+    function fichiersTexte(e) {
+        var l = Object.keys(e.fichiers || {}).map(function (nom) {
+            var d = e.fichiers[nom] || {};
+            return nom + (d.dossier ? "/" : "") + " " + (d.droits || "?");
+        });
+        return l.length ? " (fichiers : " + l.join(", ") + ")" : "";
+    }
+
+    /* Solution d'une étape, avec les valeurs tirées à la graine. */
+    function etapeHtml(e, graine, prefixe) {
+        Alea.definir(graine, false);
+        var pas = copie(e, e.preparer ? e.preparer() : null);
+        return (
+            "<li>" +
+            echapper(prefixe || "") +
+            echapper((pas.consigne || []).join(" ")) +
+            echapper(fichiersTexte(pas)) +
+            "<br><strong>Solution : <code>" +
+            echapper(pas.solution || "") +
+            "</code></strong></li>"
+        );
+    }
+
+    function rendreMissions(graine) {
+        if (typeof Missions === "undefined") return "";
+        var html = "<h2>Missions 1 à 10</h2>";
+        Missions.toutes().forEach(function (m) {
+            html += "<h3>Mission " + m.numero + ". " + echapper(m.nom) + "</h3>";
+            if (m.intro) html += "<p>" + echapper(m.intro.join(" ")) + "</p>";
+            html += "<ol>";
+            (m.etapes || []).forEach(function (pas) {
+                if (pas.type === "vendeur") {
+                    html +=
+                        "<li>" +
+                        echapper((pas.consigne || []).join(" ")) +
+                        "<br><strong>Réponse : <code>1</code></strong></li>";
+                    return;
+                }
+                if (pas.type === "branche") {
+                    html += "<li>" + echapper((pas.consigne || []).join(" ")) + "<ul>";
+                    (pas.options || []).forEach(function (o) {
+                        html += etapeHtml(o.etape, graine, o.titre + " : ");
+                    });
+                    html += "</ul></li>";
+                    return;
+                }
+                html += etapeHtml(pas, graine, "");
+            });
+            html += "</ol>";
+        });
+        return html;
+    }
+
+    function rendre(graine) {
+        var r = motDePasse(graine),
+            h = hublot(graine),
+            m = mines(graine),
+            html =
+                "<h2>Jeu d'origine</h2>" +
+                "<p>Graine <code>" +
+                echapper(Alea.courante()) +
+                "</code></p>" +
+                "<table><tr><th>Énigme</th><th>Réponse</th></tr>" +
+                "<tr><td>Mot de passe <code>sudo</code></td><td>fichier <code>" +
+                echapper(r.fichier) +
+                "</code> : <code>" +
+                echapper(r.commandes[0]) +
+                "</code> ou <code>" +
+                echapper(r.commandes[1]) +
+                "</code></td></tr></table>" +
+                "<p>Les commandes <code>grep password *</code> et <code>cat</code> restent valables pour toute graine.</p>" +
+                "<h2>Suite</h2>" +
+                "<table><tr><th>Étape</th><th>Ce que la graine impose</th></tr>" +
+                "<tr><td>Mission 1, étape 3 (hublot)</td><td><code>" +
+                echapper(h.commande) +
+                "</code> (le fichier lisible par les intrus est <code>" +
+                echapper(h.fichier) +
+                "</code>)</td></tr>";
+        m.forEach(function (x) {
+            html +=
+                "<tr><td>" +
+                echapper(x.etape) +
+                "</td><td>minés : <code>" +
+                echapper(x.partage.mines.join(", ")) +
+                "</code> ; libres : <code>" +
+                echapper(x.partage.surs.join(", ")) +
+                "</code></td></tr>";
+        });
+        html +=
+            "</table>" +
+            "<p><code>shuf</code> change à chaque essai (compteur sauvegardé), pour une même graine.</p>" +
+            rendreMissions(graine);
+        return html;
+    }
+
+    function calculer(valeur) {
+        var zone = document.getElementById("resultat");
+        var g = String(valeur === undefined ? "" : valeur).trim();
+        if (!g) {
+            zone.innerHTML = '<p class="erreur">Écris une graine.</p>';
+            return;
+        }
+        zone.innerHTML = rendre(g);
+    }
+
+    function brancher() {
+        var form = document.getElementById("formulaire");
+        var champ = document.getElementById("graine");
+        if (!form || !champ) return;
+        form.addEventListener("submit", function (e) {
+            e.preventDefault();
+            calculer(champ.value);
+        });
+        var m = /[?&]graine=([^&]*)/.exec(window.location.search);
+        if (m) {
+            champ.value = decodeURIComponent(m[1]).replace(/\+/g, " ");
+            calculer(champ.value);
+        }
+    }
+
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", brancher);
+    else brancher();
+
+    return { motDePasse: motDePasse, hublot: hublot, mines: mines, rendre: rendre, calculer: calculer };
+})();
+</script>
+    </body>
+</html>
