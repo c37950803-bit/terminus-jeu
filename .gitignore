@@ -6,3 +6,6 @@ Desktop.ini
 
 # Fichiers temporaires
 _tmp_*
+
+# Outils locaux
+.freebuff/

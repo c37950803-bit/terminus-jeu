@@ -30,8 +30,7 @@ Au fichier `index.html` : balises meta des auteurs d'origine.
 - `music/` : musiques.
 - `docs/` : correction seule.
 
-Tous les fichiers JavaScript, jeu et outil de test, sont dans `src/js/`,
-à plat, sans sous-dossier. Seuls les fichiers du jeu sont assemblés dans
+Tous les fichiers JavaScript, jeu et outil de test, sont rangés par rôle. Seuls les fichiers du jeu sont assemblés dans
 `index.html`.
 
 ## Ce qui a été fait en plus du jeu d'origine
@@ -46,11 +45,11 @@ Tous les fichiers JavaScript, jeu et outil de test, sont dans `src/js/`,
 
 ## Hasard
 
-`src/js/seedrandom.min.js` (David Bau, licence MIT) expose
+`src/js/vendor/seedrandom.min.js` (David Bau, licence MIT) expose
 `Math.seedrandom` ; avec l'option `{ global: false }`, il rend un générateur
 indépendant et laisse `Math.random` intact.
 
-- `src/js/alea.js` est le **seul** accès à seedrandom :
+- `src/js/hasard/alea.js` est le **seul** accès à seedrandom :
   - `Alea.definir(graine)` fixe la graine (et l'écrit dans
     `localStorage.terminus_graine`) ;
   - `Alea.nouvelle()` tire une nouvelle graine ;
@@ -58,7 +57,7 @@ indépendant et laisse `Math.random` intact.
     donnent un flux stable par clé : `graine + ":" + cle` ;
   - `Alea.stable(cle)` donne un flux neuf à chaque appel, pour un ordre fixe ;
   - `Alea.fx()` est un flux à part, pour les textes brouillés seulement.
-- `fixerGraine(charge)` dans `src/js/demarrage.js` est appelée dans
+- `fixerGraine(charge)` dans `src/js/original/demarrage.js` est appelée dans
   `start_game` après le choix « charger » ou « nouvelle partie ». Elle reprend
   `state.params.graine` (sauvegarde) ou crée une graine. Une ancienne sauvegarde
   sans graine en reçoit une.
@@ -78,28 +77,28 @@ La suite reprend après la victoire : elle s'ouvre seule peu après le texte de 
 du Paradis. Le bouton `Missions` n'apparaît qu'après la fermeture de la suite, pour
 la rouvrir. `index.html?suite=1` l'ouvre aussi.
 
-- `src/js/fichiers.js` : arbre de fichiers virtuel, droits en 9 lettres.
-- `src/js/analyseur.js` : découpe la ligne et les tubes `|`.
-- `src/js/executeur.js` : joue une ligne, lance `./programme`.
-- `src/js/etat.js` : progression, drapeaux, boîtes, `localStorage`.
-- `src/js/session.js` : enchaîne les étapes d'une mission.
+- `src/js/moteur/fichiers.js` : arbre de fichiers virtuel, droits en 9 lettres.
+- `src/js/moteur/analyseur.js` : découpe la ligne et les tubes `|`.
+- `src/js/moteur/executeur.js` : joue une ligne, lance `./programme`.
+- `src/js/moteur/etat.js` : progression, drapeaux, boîtes, `localStorage`.
+- `src/js/moteur/session.js` : enchaîne les étapes d'une mission.
 - `src/js/` : une commande par fichier, dans le registre `Commandes.ajouter`
   (`cat cd chmod cp exit grep ls man mkdir mv pwd rm shuf sort touch`),
   `commandes-registre.js`.
-- `src/js/competences.js`, `exercices.js` (variantes tirées à la graine),
+- `src/js/pedagogie/competences.js`, `exercices.js` (variantes tirées à la graine),
   `rappel.js` (boîtes et rappels imposés), `entrainement.js` (entraînement
   ciblé avant la mission 10), `retroaction.js` (diagnostic, indices gradués).
-- `src/js/m01-sas.js` … `m10-terminus.js` : les 10 missions en données, plus
+- `src/js/missions/m01-sas.js` … `m10-terminus.js` : les 10 missions en données, plus
   `missions-registre.js` et `verifications.js` (aides communes). Ajouter une
   mission ne touche pas au moteur.
-- `src/js/console.js` (écran, historique, Tab), `vendeur.js`, `carnet.js`.
+- `src/js/interface/console.js` (écran, historique, Tab), `vendeur.js`, `carnet.js`.
 - `src/suite.css` : style de la console.
 
 Commandes utiles : `aide`, `man <commande>`, `carnet`, `quitter`.
 La mission 10 ne s'ouvre que si chaque savoir-faire est au moins en boîte 3 ;
 sinon, trois variantes par savoir-faire faible sont proposées.
 Les réponses des branches 4 et 9 changent les dernières répliques.
-`node src/js/verifier.js [graines]` rejoue les 10 missions, les deux branches,
+`node outils/verifier.js [graines]` rejoue les 10 missions, les deux branches,
 sur plusieurs graines.
 
 ## Couverture des savoir-faire
@@ -123,24 +122,14 @@ Chaque savoir-faire revient au moins trois fois après son introduction.
 
 ## Structure des sources
 
-- `src/gabarit.html` : squelette du jeu, avec les points d'inclusion (`@@CSS:`,
-  `@@JS:`).
-- `src/gabarit-correction.html` : squelette de la page de correction.
-- `src/jeu.css`, `src/suite.css`, `src/correction.css` : styles.
-- `src/js/` : tous les JavaScript, à plat.
-  - `seedrandom.min.js`, `alea.js` : hasard reproductible.
-  - jeu d'origine découpé, comportement inchangé : `sauvegarde.js` (patch
-    cookies vers `localStorage`), `utilitaires.js`, `audio.js`,
-    `textes.fr.js`, `terminal.js`, `monde.js`, `commandes.js`,
-    `demarrage.js`, `histoire.js`, `patches.js` (copier/coller).
-  - suite : `fichiers.js`, `analyseur.js`, `executeur.js`, `etat.js`,
-    `session.js`, les commandes, la pédagogie, les missions, l'interface,
-    `correction.js`.
-  - `verifier.js` : outil de test (Node), non chargé par le jeu.
-- `docs/correction.html` : fichier généré.
-- `outils/construire.py` : assemble `index.html` et la correction
-  (`python outils/construire.py`).
-
-Ordre d'inclusion obligatoire (le code le vérifie au chargement) : `sauvegarde`,
-`utilitaires`, `audio`, `textes.fr`, `terminal`, `monde`, `commandes`,
-`demarrage`, `histoire`, `patches`.
+- `src/js/vendor/`
+- `src/js/hasard/`
+- `src/js/original/`
+- `src/js/moteur/`
+- `src/js/commandes/`
+- `src/js/pedagogie/`
+- `src/js/missions/`
+- `src/js/interface/`
+- `outils/construire.py` : assemble `index.html` et la correction.
+- `outils/verifier.js` : test des missions (`node outils/verifier.js`).
+- `docs/` : correction et prompt.

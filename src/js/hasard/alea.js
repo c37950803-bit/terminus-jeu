@@ -22,7 +22,7 @@ var Alea = (function () {
     }
 
     function identifiant() {
-        return Math.floor(Math.random() * 4294967296)
+        return Math.floor(new Math.seedrandom()() * 4294967296)
             .toString(36)
             .toUpperCase();
     }

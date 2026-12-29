@@ -4,7 +4,7 @@ Missions.ajouter({
     competence: "chmod_lettres",
     rappels: false,
     intro: [
-        "Tu as ouvert les portes du Paradis. Devant toi, une plaine, deux soleils, et un sas de service.",
+        "Tu as ouvert les portes du Paradis. Devant toi, un couloir de métal, une odeur de transpiration et la porte d'un sas.",
         "Bintou : « Tu as gagné ? Bravo. La porte, elle, s'en fiche. »",
         "Toi : « C'est le Paradis ? »",
         "Bintou : « Non. C'est la sortie. Le Paradis était derrière. Ici commence la Rame. »",
